@@ -54,6 +54,8 @@
   .spark div { flex: 1; background: var(--accent); border-radius: 1px; opacity: .7; }
   .sources { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
   .sources a { font-size: 11px; color: var(--muted); text-decoration: none; border: 1px solid var(--border); padding: 1px 7px; border-radius: 999px; }
+  .notice { background: var(--panel); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 8px; padding: 10px 14px; font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+  .notice strong { color: var(--text); }
 </style>
 </head>
 <body>
@@ -63,6 +65,7 @@
     Agentic research dashboard: search trends, news, and competitor scans synthesised into a structured report.
     <a href="https://github.com/Mankucic/ai-market-research" target="_blank" rel="noopener">source</a>
   </div>
+  <div class="notice"><strong>Note:</strong> this demo has no API keys configured — it's a code/portfolio placeholder, not a live service right now. Clone the repo and add your own keys to actually run it.</div>
 
   <div class="bar">
     <input id="topic" type="text" placeholder='Try: "research the project management software market" or "analyse Notion"' autocomplete="off" />

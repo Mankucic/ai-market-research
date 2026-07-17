@@ -1,5 +1,7 @@
 # AI Market Research
 
+> **No API keys configured.** This repo is a portfolio placeholder right now — if it's deployed live somewhere, the demo won't actually do anything until keys are added. Anyone investigating it needs to clone the repo and plug in their own `ANTHROPIC_KEY` (and optionally `JINA_API_KEY` / `NEWSAPI_KEY`) to run it for real — see "Run it yourself" below.
+
 Point it at a market or a company and it runs a fixed, three-section research
 workflow — market signals, competitive landscape, competitor deep dives —
 narrating its progress and returning a structured dashboard of sourced cards,
