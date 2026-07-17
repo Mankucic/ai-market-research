@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AI Market Research — agentic research dashboard demo</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #171a21; --border: #262b36; --text: #e8eaed;
+    --muted: #8b93a3; --accent: #6ea8fe; --card: #1c2028;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #f5f6f8; --panel: #ffffff; --border: #e2e5ea; --text: #16181d;
+      --muted: #5b6472; --accent: #2f6fed; --card: #f8f9fb; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 -apple-system, Segoe UI, Roboto, sans-serif; }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 24px 16px 60px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: var(--muted); font-size: 13.5px; margin-bottom: 20px; }
+  .sub a { color: var(--accent); }
+  .bar { display: flex; gap: 8px; }
+  input[type=text] { flex: 1; background: var(--panel); border: 1px solid var(--border); color: var(--text); padding: 10px 12px; border-radius: 8px; font-size: 15px; }
+  button { background: var(--accent); color: #fff; border: none; padding: 10px 18px; border-radius: 8px; font-size: 14.5px; cursor: pointer; white-space: nowrap; }
+  button:disabled { opacity: .5; cursor: default; }
+  .hint { color: var(--muted); font-size: 12.5px; margin-top: 8px; }
+  .error { color: #ff6b6b; margin-top: 10px; }
+  .progress { margin-top: 16px; display: flex; flex-direction: column; gap: 4px; }
+  .progress div { color: var(--muted); font-size: 13px; }
+  .dash-title { font-size: 18px; margin: 28px 0 4px; }
+  section.dsec { margin-top: 24px; }
+  .dsec h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 10px; }
+  .grid { display: grid; gap: 12px; }
+  .grid.c1 { grid-template-columns: 1fr; }
+  .grid.c2 { grid-template-columns: repeat(2, 1fr); }
+  .grid.c3 { grid-template-columns: repeat(3, 1fr); }
+  @media (max-width: 720px) { .grid.c2, .grid.c3 { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .card.highlight { border-color: var(--accent); }
+  .card .label { color: var(--muted); font-size: 12px; }
+  .card .value { font-size: 22px; font-weight: 600; margin: 4px 0; }
+  .card .body { font-size: 13.5px; color: var(--muted); }
+  .card .detail { margin-top: 10px; font-size: 13px; }
+  .kv-row { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; border-bottom: 1px dashed var(--border); }
+  .kv-row:last-child { border-bottom: none; }
+  .kv-row .k { color: var(--muted); }
+  ul.list-detail { margin: 0; padding-left: 18px; }
+  ul.list-detail li { margin-bottom: 4px; }
+  .companies-grid { display: flex; flex-direction: column; gap: 8px; }
+  .company-row { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
+  .company-row.focus { font-weight: 600; }
+  .company-row a { color: var(--accent); text-decoration: none; }
+  .spark { display: flex; align-items: flex-end; gap: 2px; height: 32px; }
+  .spark div { flex: 1; background: var(--accent); border-radius: 1px; opacity: .7; }
+  .sources { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .sources a { font-size: 11px; color: var(--muted); text-decoration: none; border: 1px solid var(--border); padding: 1px 7px; border-radius: 999px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>AI Market Research</h1>
+  <div class="sub">
+    Agentic research dashboard: search trends, news, and competitor scans synthesised into a structured report.
+    <a href="https://github.com/Mankucic/ai-market-research" target="_blank" rel="noopener">source</a>
+  </div>
+
+  <div class="bar">
+    <input id="topic" type="text" placeholder='Try: "research the project management software market" or "analyse Notion"' autocomplete="off" />
+    <button id="go">Research</button>
+  </div>
+  <div class="hint" id="hint">Shared demo — a run takes 30&ndash;90s and is rate-limited per visitor (a few runs/day).</div>
+  <div id="error" class="error" style="display:none"></div>
+  <div id="progress" class="progress"></div>
+  <div id="dashboard"></div>
+</div>
+
+<script>
+const topicEl = document.getElementById('topic');
+const goBtn = document.getElementById('go');
+const hint = document.getElementById('hint');
+const errorEl = document.getElementById('error');
+const progressEl = document.getElementById('progress');
+const dashEl = document.getElementById('dashboard');
+
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+function renderSources(sources) {
+  if (!sources || !sources.length) return '';
+  return `<div class="sources">${sources.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.domain || s.url)}</a>`).join('')}</div>`;
+}
+
+function renderDetail(detail) {
+  if (!detail) return '';
+  if (detail.type === 'text') return `<div class="detail">${esc(detail.text)}</div>`;
+  if (detail.type === 'list') {
+    return `<ul class="list-detail detail">${(detail.items || []).map(i => `<li>${esc(i.text)}</li>`).join('')}</ul>`;
+  }
+  if (detail.type === 'keyvalue') {
+    return `<div class="detail">${(detail.items || []).map(i => `<div class="kv-row"><span class="k">${esc(i.key)}</span><span>${esc(i.value)}</span></div>`).join('')}</div>`;
+  }
+  if (detail.type === 'sparkline') {
+    const pts = detail.points || [];
+    const max = Math.max(1, ...pts.map(p => Number(p) || 0));
+    return `<div class="detail"><div class="spark">${pts.map(p => `<div style="height:${Math.max(4, (Number(p) || 0) / max * 32)}px"></div>`).join('')}</div>${detail.caption ? `<div class="body">${esc(detail.caption)}</div>` : ''}</div>`;
+  }
+  if (detail.type === 'companies') {
+    return `<div class="companies-grid detail">${(detail.items || []).map(c => `
+      <div class="company-row${c.focus ? ' focus' : ''}">
+        <a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.name)}</a>
+        <span style="color:var(--muted)">${esc(c.domain || '')}</span>
+      </div>`).join('')}</div>`;
+  }
+  return '';
+}
+
+function renderCard(card) {
+  return `<div class="card${card.highlight ? ' highlight' : ''}" style="${card.expandSpan ? `grid-column: span ${card.expandSpan}` : ''}">
+    <div class="label">${esc(card.label)}</div>
+    <div class="value">${esc(card.value)}</div>
+    ${card.body ? `<div class="body">${esc(card.body)}</div>` : ''}
+    ${renderDetail(card.detail)}
+    ${renderSources(card.sources)}
+  </div>`;
+}
+
+function renderDashboard(dash) {
+  if (!dash) { dashEl.innerHTML = ''; return; }
+  const sections = (dash.sections || []).map(sec => `
+    <section class="dsec">
+      <h2>${esc(sec.label)}</h2>
+      <div class="grid c${sec.columns || 3}">${(sec.cards || []).map(renderCard).join('')}</div>
+    </section>`).join('');
+  dashEl.innerHTML = `<div class="dash-title">${esc(dash.title)}</div>${sections}`;
+}
+
+async function run() {
+  const topic = topicEl.value.trim();
+  if (!topic) return;
+
+  errorEl.style.display = 'none';
+  progressEl.innerHTML = '';
+  dashEl.innerHTML = '';
+  goBtn.disabled = true;
+  hint.textContent = 'Researching… this can take a minute.';
+
+  try {
+    const res = await fetch('/api/research', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ topic })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      errorEl.textContent = data.error || 'Something went wrong.';
+      errorEl.style.display = 'block';
+    } else {
+      progressEl.innerHTML = (data.progress || []).map(p => `<div>${esc(p)}</div>`).join('');
+      renderDashboard(data.dashboard);
+      if (!data.dashboard) {
+        const note = document.createElement('div');
+        note.className = 'hint';
+        note.textContent = data.text || 'No dashboard was produced.';
+        dashEl.appendChild(note);
+      }
+    }
+  } catch (err) {
+    errorEl.textContent = 'Network error: ' + err.message;
+    errorEl.style.display = 'block';
+  } finally {
+    goBtn.disabled = false;
+    hint.textContent = 'Shared demo — a run takes 30–90s and is rate-limited per visitor (a few runs/day).';
+  }
+}
+
+goBtn.addEventListener('click', run);
+topicEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') run(); });
+</script>
+</body>
+</html>

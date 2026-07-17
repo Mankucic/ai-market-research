@@ -1,0 +1,11 @@
+{
+  "name": "ai-market-research",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Agentic market-research and competitor-analysis dashboard: search trends + news + competitor scans synthesised into a structured report by Claude.",
+  "license": "MIT",
+  "dependencies": {
+    "google-trends-api": "^4.9.2"
+  }
+}

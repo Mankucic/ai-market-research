@@ -1,0 +1,7 @@
+node_modules
+.vercel
+
+# Local env files (contain secrets — never commit)
+.env
+.env.*
+!.env.example
